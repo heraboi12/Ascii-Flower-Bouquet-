@@ -1,0 +1,23 @@
+# Optional: lets you install a `bouquet` command with `pipx install .`
+# Running from the folder (`python3 bouquet3d.py`) needs none of this.
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bouquet"
+dynamic = ["version"]
+description = "A spinning 3D ASCII flower bouquet for your terminal"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+bouquet = "bouquet.app:main"
+
+[tool.setuptools]
+packages = ["bouquet", "bouquet.flowers"]
+
+[tool.setuptools.dynamic]
+version = { attr = "bouquet.__version__" }
