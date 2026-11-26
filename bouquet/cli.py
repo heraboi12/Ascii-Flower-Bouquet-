@@ -6,6 +6,7 @@ import sys
 
 from . import __version__
 from .config import COLOR_MODES, ConfigError, build_config, parse_size
+from .style import STYLES
 
 
 def _size(value):
@@ -32,6 +33,8 @@ def build_parser():
                       help="auto (default; honours NO_COLOR), 256 or none")
     look.add_argument("--no-credit", dest="credit", action="store_const", const=False,
                       help="hide the on-screen signature line (credits stay in NOTICE.md)")
+    look.add_argument("--style", choices=sorted(STYLES),
+                      help="classic (default: the Phase 1.5 look) or hera (Phase 2 in progress: sharper surfaces)")
     look.add_argument("--no-intro", dest="intro", action="store_const", const=False,
                       help="skip the ~3 s blooming intro and start with the full bouquet")
     look.add_argument("--fixes", action="store_const", const=True,

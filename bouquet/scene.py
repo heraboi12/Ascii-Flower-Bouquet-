@@ -58,20 +58,26 @@ def _head_positions(rnd):
     return heads
 
 
-def _stem(pts, base, neck, axis):
-    for j in range(70):
-        t = j / 69
+def _count(base, density):
+    """Samples along one direction: the original count at density 1."""
+    return base if density == 1.0 else max(2, int(round(base * density)))
+
+
+def _stem(pts, base, neck, axis, density=1.0):
+    n = _count(70, density)
+    for j in range(n):
+        t = j / (n - 1)
         p = (base[0] + (neck[0] - base[0]) * t, base[1] + (neck[1] - base[1]) * t,
              base[2] + (neck[2] - base[2]) * t)
-        pts.append(Point(p[0], p[1], p[2], axis[0], 0.0, axis[2], P.GREENS, -0.15, True, None))
+        pts.append(Point(p[0], p[1], p[2], axis[0], 0.0, axis[2], P.STEM_GREENS, -0.15, True, None))
 
 
-def _heads_and_stems(pts, rnd):
+def _heads_and_stems(pts, rnd, density=1.0):
     flowers = []
     disc_i = 0
     tulip_slots = set(TULIP_SLOTS)
     for idx, (pos, axis) in enumerate(_head_positions(rnd)):
-        _stem(pts, add(pos, axis, -0.03), NECK, axis)
+        _stem(pts, add(pos, axis, -0.03), NECK, axis, density)
         if idx in tulip_slots:
             n_t = len([k for k in tulip_slots if k < idx])
             flowers.append(FlowerHead(pos, "tulip", P.TULIP_COLORS[n_t % len(P.TULIP_COLORS)],
@@ -86,7 +92,9 @@ def _heads_and_stems(pts, rnd):
     return flowers
 
 
-def _leaves(pts):
+def _leaves(pts, density=1.0):
+    nt = _count(32, density)
+    nw = 5 if density == 1.0 else max(5, int(round(5 * density)))
     for i in range(8):
         a = (i + 0.4) / 8 * 2 * math.pi
         c, s = math.cos(a), math.sin(a)
@@ -95,10 +103,10 @@ def _leaves(pts):
         side = (-s, 0.0, c)
         n = norm(cross(side, d))
         L, W = 0.30, 0.07
-        for ti in range(32):
-            t = ti / 31
-            for wi in range(-5, 6):
-                w = wi / 5
+        for ti in range(nt):
+            t = ti / (nt - 1)
+            for wi in range(-nw, nw + 1):
+                w = wi / nw
                 curl = 0.025 * w * w
                 p = (base[0] + d[0] * L * t + side[0] * W * math.sin(math.pi * t) * w + n[0] * curl,
                      base[1] + d[1] * L * t - 0.10 * t * t + n[1] * curl,
@@ -112,15 +120,24 @@ WRAP_Y0, WRAP_Y1, WRAP_R0, WRAP_R1 = -0.20, 0.30, 0.06, 0.36
 WRAP_SLOPE = (WRAP_R1 - WRAP_R0) / (WRAP_Y1 - WRAP_Y0)
 
 
-def _wrap(pts, rnd):
+def _wrap(pts, rnd, density=1.0, seed=DEFAULT_SCENE_SEED):
     y0, y1, r0, r1, k = WRAP_Y0, WRAP_Y1, WRAP_R0, WRAP_R1, WRAP_SLOPE
-    rings = 50
+    jitter = rnd
+    if density != 1.0:
+        # Draw (and discard) exactly what the original paper draws, so the
+        # baby's breath and sparkles built afterwards stay where they were;
+        # the denser rings get their jitter from a private generator.
+        for i in range(50):
+            for _ in range(max(8, int(170 * (r0 + (r1 - r0) * (i / 49))))):
+                rnd.random()
+        jitter = random.Random(seed * 7919 + 1)
+    rings = _count(50, density)
     for i in range(rings):
         t = i / (rings - 1)
         r = r0 + (r1 - r0) * t
-        count = max(8, int(170 * r))
+        count = max(8, int(170 * r)) if density == 1.0 else max(8, int(170 * r * density))
         for j in range(count):
-            ph = (j + rnd.random()) / count * 2 * math.pi
+            ph = (j + jitter.random()) / count * 2 * math.pi
             c, s = math.cos(ph), math.sin(ph)
             y = y0 + (y1 - y0) * t
             if t > 0.9:
@@ -130,36 +147,38 @@ def _wrap(pts, rnd):
             pts.append(Point(r * c, y, r * s, nn[0], nn[1], nn[2], P.PAPER, fold, False, None))
 
 
-def _stem_ends(pts):
+def _stem_ends(pts, density=1.0):
     """The cut stems sticking out below the paper."""
+    n = _count(40, density)
     for i in range(7):
         a = i / 7 * 2 * math.pi
         sx, sz = 0.025 * math.cos(a), 0.025 * math.sin(a)
-        for j in range(40):
-            t = j / 39
+        for j in range(n):
+            t = j / (n - 1)
             pts.append(Point(sx * (1 + 1.2 * t), -0.20 - 0.30 * t, sz * (1 + 1.2 * t),
-                             math.cos(a), 0.0, math.sin(a), P.GREENS, -0.1, True, None))
+                             math.cos(a), 0.0, math.sin(a), P.STEM_GREENS, -0.1, True, None))
 
 
-def _ribbon(pts):
+def _ribbon(pts, density=1.0):
     by = -0.12
     br = WRAP_R0 + WRAP_SLOPE * (by - WRAP_Y0) + 0.01
-    for j in range(90):
-        ph = j / 90 * 2 * math.pi
+    nb, nl, nt = _count(90, density), _count(70, density), _count(30, density)
+    for j in range(nb):
+        ph = j / nb * 2 * math.pi
         for dy in (-0.012, 0.0, 0.012):
             pts.append(Point(br * math.cos(ph), by + dy, br * math.sin(ph),
                              math.cos(ph), 0.0, math.sin(ph), P.RIBBON, 0.0, False, None))
     knot = (0.0, by, br + 0.01)
     for side in (-1, 1):
-        for j in range(70):  # bow loops
-            a = j / 70 * 2 * math.pi
+        for j in range(nl):  # bow loops
+            a = j / nl * 2 * math.pi
             lx = side * (0.07 + 0.07 * math.cos(a))
             ly = 0.04 * math.sin(a) + 0.02 * (0.07 + 0.07 * math.cos(a)) / 0.14
             for fill in (1.0, 0.7):
                 pts.append(Point(knot[0] + lx * fill, knot[1] + ly * fill, knot[2] + 0.01,
                                  side * 0.3, 0.2, 0.93, P.RIBBON, 0.1, True, None))
-        for j in range(30):  # tails
-            t = j / 29
+        for j in range(nt):  # tails
+            t = j / (nt - 1)
             pts.append(Point(knot[0] + side * 0.06 * t, knot[1] - 0.15 * t, knot[2] + 0.015,
                              side * 0.2, 0.0, 0.98, P.RIBBON, -0.05 + 0.05 * math.sin(t * 9), True, None))
     for dx in (-0.01, 0.0, 0.01):  # knot
@@ -187,14 +206,18 @@ def _sparkles(rnd):
     return sparkles
 
 
-def build_scene(seed=DEFAULT_SCENE_SEED):
+def build_scene(seed=DEFAULT_SCENE_SEED, density=1.0):
+    """Build the bouquet. ``density`` (H2.1) samples the surfaces (stems,
+    leaves, paper, ribbon) that many times more finely along each direction;
+    flower heads, baby's breath and sparkles are never resampled. At 1.0 the
+    result is exactly the original scene."""
     rnd = random.Random(seed)
     pts = []
-    flowers = _heads_and_stems(pts, rnd)
-    _leaves(pts)
-    _wrap(pts, rnd)
-    _stem_ends(pts)
-    _ribbon(pts)
+    flowers = _heads_and_stems(pts, rnd, density)
+    _leaves(pts, density)
+    _wrap(pts, rnd, density, seed)
+    _stem_ends(pts, density)
+    _ribbon(pts, density)
     babies = _babies(rnd)
     sparkles = _sparkles(rnd)
     return Scene(pts, flowers, babies, sparkles)

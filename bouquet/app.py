@@ -8,9 +8,11 @@ import random
 import sys
 import time
 
+from . import style as styles
 from . import terminal
 from .config import Config, use_color
 from .intro import Intro
+from .math3d import Viewport
 from .particles import update_hearts
 from .render import render
 from .scene import build_scene
@@ -22,15 +24,50 @@ def make_rng(cfg):
     return random if cfg.seed is None else random.Random(cfg.seed)
 
 
+class Scenes:
+    """The bouquet at the density the style wants for the current terminal
+    size. Each density step is built once (and its intro thresholds with it);
+    the classic style always uses the original scene."""
+
+    def __init__(self, cfg):
+        self.cfg = cfg
+        self.style = styles.get(cfg.style)
+        self._scenes = {}
+        self._intros = {}
+
+    def get(self, cols, rows):
+        k = styles.density_for(self.style, Viewport(cols, rows).scale)
+        if k not in self._scenes:
+            self._scenes[k] = build_scene(self.cfg.scene_seed, k)
+        return k, self._scenes[k]
+
+    def intro(self, k):
+        if k not in self._intros:
+            self._intros[k] = Intro(self._scenes[k])
+        return self._intros[k]
+
+    def preload(self, with_intro):
+        """Build every density step up front (adaptive styles only), so that
+        resizing the terminal never stalls a frame rebuilding the bouquet.
+        Costs ~40 ms (Python 3.13) to ~70 ms (3.9) once, before the first frame."""
+        if not self.style.adaptive_density:
+            return
+        for k in (1.0,) + tuple(d for _, d in styles.DENSITY_STEPS):
+            if k not in self._scenes:
+                self._scenes[k] = build_scene(self.cfg.scene_seed, k)
+            if with_intro:
+                self.intro(k)
+
+
 def render_once(cfg, out=None):
     """Print one frame (no cursor hiding, no screen clearing) and return.
     Always the full bouquet: the intro is never applied here."""
     out = out or sys.stdout
     colored = use_color(cfg)
-    scene = build_scene(cfg.scene_seed)
     hearts = []
     update_hearts(hearts, 0.0, make_rng(cfg), cfg.hearts, spawn_visible=cfg.fixes)
     cols, rows = terminal.grid_size(cfg.size)
+    _, scene = Scenes(cfg).get(cols, rows)
     frame = render(scene, cfg.time, cols, rows, hearts, cfg, colored)
     out.write(frame[len(terminal.HOME):] + "\n")
     out.flush()
@@ -43,8 +80,9 @@ def run(cfg):
     if not terminal.is_tty(sys.stdout) and cfg.frames is None:
         sys.stderr.write("bouquet: stdout is not a terminal; try --once or --frames N\n")
 
-    scene = build_scene(cfg.scene_seed)
-    intro = Intro(scene) if cfg.intro else None
+    scenes = Scenes(cfg)
+    scenes.preload(cfg.intro)
+    intro_on = cfg.intro
     rng = make_rng(cfg)
     hearts = []
     frame_time = 1 / cfg.fps
@@ -63,9 +101,10 @@ def run(cfg):
                     last_size = (cols, rows)
                 update_hearts(hearts, dt, rng, cfg.hearts, spawn_visible=cfg.fixes)
                 t = now - start
-                intro_frame = intro.frame(t, len(cfg.message)) if intro is not None else None
+                k, scene = scenes.get(cols, rows)
+                intro_frame = scenes.intro(k).frame(t, len(cfg.message)) if intro_on else None
                 if intro_frame is None:
-                    intro = None  # intro over: never evaluated again
+                    intro_on = False  # intro over: never evaluated again
                 sys.stdout.write(render(scene, t, cols, rows, hearts, cfg, colored, intro_frame))
                 sys.stdout.flush()
                 frames += 1

@@ -13,6 +13,9 @@ ORANGE = [130, 166, 202, 208, 214, 216]
 GOLD_CENTER = [94, 136, 178, 214, 220]
 DARK_CENTER = [52, 58, 94, 130, 136]
 GREENS = [22, 28, 28, 34, 35, 71, 77, 114]
+# Same colours as GREENS, but a separate list: thin lines (stems) are told
+# apart from leaves by identity so the H2.1 gap fill never bridges them.
+STEM_GREENS = list(GREENS)
 PAPER = [101, 144, 187, 223, 230, 231]
 RIBBON = [88, 125, 161, 197, 204, 211]
 HEART_COLORS = [161, 197, 204, 205, 211, 218]
