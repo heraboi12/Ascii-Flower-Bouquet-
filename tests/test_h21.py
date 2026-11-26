@@ -25,14 +25,16 @@ from bouquet.scene import Point, Scene, build_scene
 
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 HERA, CLASSIC = Config(style="hera"), Config()
-# Since H2.3, "hera" also moves (breeze, breathing) after the intro. The H2.1
-# guarantees about the outline, jitter and flower heads are about the static
-# bouquet, so those tests use "hera" with the H2.3 motion switched off.
+# Since H2.3, "hera" also moves (breeze, breathing) after the intro, and since
+# H2.4 it has roses and lavender. The H2.1 guarantees (outline, jitter, heads,
+# holes, saturation) are about the H2.1 bouquet, so these tests use "hera"
+# with the H2.3 motion and the H2.4 variety switched off.
 HERA_STILL = Config(style="hera-still")
 
 
 def setUpModule():
-    styles.STYLES["hera-still"] = styles.HERA._replace(name="hera-still", sway=False, breathing=False)
+    styles.STYLES["hera-still"] = styles.HERA._replace(name="hera-still", sway=False, breathing=False,
+                                                       variety=False)
 
 
 def tearDownModule():
@@ -57,7 +59,7 @@ def surface_holes(g):
 
 
 def hera_scene(cols, rows):
-    return Scenes(HERA).get(cols, rows)
+    return Scenes(HERA_STILL).get(cols, rows)
 
 
 class StyleAndDensityPolicy(unittest.TestCase):
@@ -256,7 +258,8 @@ class Continuity(unittest.TestCase):
         out = io.StringIO()
         render_once(Config(style="hera", size=(300, 90), color="none", seed=1), out)
         _, scn = hera_scene(300, 90)
-        self.assertEqual(len(scn.points), len(build_scene(density=1.75).points))
+        self.assertEqual(len(scn.points), len(build_scene(density=1.75).points))  # H2.1 bouquet
+        self.assertEqual(len(Scenes(HERA).get(300, 90)[1].points), len(build_scene(density=1.75, variety=True).points))
         self.assertIn("Hera.Boy", out.getvalue())
 
 

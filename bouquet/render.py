@@ -15,6 +15,9 @@ from . import motion
 from . import palette as P
 from . import style as styles
 from .math3d import PIVOT_Y, Viewport, light_direction, make_camera
+from .scene import LAVENDER_BASE, LAVENDER_LEAN, LAVENDER_LENGTH, LAVENDER_SPIKES
+
+LAVENDER_HEIGHT = LAVENDER_LENGTH / (1.0 + LAVENDER_LEAN ** 2) ** 0.5  # vertical extent of a spike
 
 RESET = "\033[0m"
 HOME = "\033[H"
@@ -95,6 +98,15 @@ def render(scene, t, cols, rows, hearts, cfg, use_color=True, intro=None):
         per_head, total = _stem_layout(scene)
         if per_head > 1:
             pts = motion.swayed_points(pts, per_head, total, offsets)
+        if style.variety:  # H2.4: lavender spikes sway too, each with its own phase
+            start, block = _lavender_layout(scene)
+            if block:
+                lav = []
+                for s_ in range(LAVENDER_SPIKES):
+                    ux, uz = motion.sway_unit(len(flowers) + s_, t)
+                    lav.append((ux * amp, uz * amp))
+                pts = motion.swayed_lavender(pts, start, block, LAVENDER_SPIKES, lav,
+                                             LAVENDER_BASE[1], LAVENDER_HEIGHT)
 
     # Hearts: behind everything (depth -50), gently swaying sideways.
     for x, y, _, phase, color in hearts:
@@ -219,6 +231,7 @@ def _surfaces_with_gap_fill(pts, vp, ca, sa, ct, st, cam_dist, to_int, chars, co
     cx, cy, scale, sx_scale = vp.cx, vp.cy, vp.scale, vp.sx_scale
     shade, n_shade = P.SHADE, len(P.SHADE)
     no_fill, ribbon = P.STEM_GREENS, P.RIBBON
+    lav, lav_stem = P.LAVENDER, P.LAVENDER_STEM  # H2.4: lavender keeps its floret texture
     fog_inv = 1.0 / (FOG_NEAR - FOG_FAR)
     surf = [[None] * cols for _ in range(view_rows)]
     bri = [[0.0] * cols for _ in range(view_rows)]
@@ -268,7 +281,7 @@ def _surfaces_with_gap_fill(pts, vp, ca, sa, ct, st, cam_dist, to_int, chars, co
         zrow[col] = zt
         chars[row][col] = override or shade[int(b * n_shade)]
         colors[row][col] = pal[int(b * len(pal))]
-        surf[row][col] = None if (override or pal is no_fill) else pal
+        surf[row][col] = None if (override or pal is no_fill or pal is lav or pal is lav_stem) else pal
         bri[row][col] = b
         if row < r0:
             r0 = row
@@ -317,6 +330,18 @@ def _stem_layout(scene):
     if hit is None or hit[0] is not scene.points:
         hit = (scene.points,) + motion.stem_layout(scene, P.STEM_GREENS)
         _STEM_LAYOUTS[key] = hit
+    return hit[1], hit[2]
+
+
+_LAVENDER_LAYOUTS = {}
+
+
+def _lavender_layout(scene):
+    key = id(scene.points)
+    hit = _LAVENDER_LAYOUTS.get(key)
+    if hit is None or hit[0] is not scene.points:
+        hit = (scene.points,) + motion.lavender_layout(scene, (P.LAVENDER, P.LAVENDER_STEM))
+        _LAVENDER_LAYOUTS[key] = hit
     return hit[1], hit[2]
 
 

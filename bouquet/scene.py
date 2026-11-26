@@ -12,7 +12,7 @@ from typing import List, NamedTuple, Optional, Sequence
 
 from . import palette as P
 from .flowers import FlowerHead
-from .math3d import add, cross, norm
+from .math3d import add, basis, cross, norm
 
 DEFAULT_SCENE_SEED = 21
 
@@ -72,7 +72,7 @@ def _stem(pts, base, neck, axis, density=1.0):
         pts.append(Point(p[0], p[1], p[2], axis[0], 0.0, axis[2], P.STEM_GREENS, -0.15, True, None))
 
 
-def _heads_and_stems(pts, rnd, density=1.0):
+def _heads_and_stems(pts, rnd, density=1.0, variety=False):
     flowers = []
     disc_i = 0
     tulip_slots = set(TULIP_SLOTS)
@@ -87,8 +87,14 @@ def _heads_and_stems(pts, rnd, density=1.0):
             disc_i += 1
             # Argument order matters: radius is drawn before the seed.
             radius = rnd.uniform(0.12, 0.14)
-            flowers.append(FlowerHead(pos, "disc", petals, center, n_pet,
-                                      radius, rnd.uniform(0, 6.28)))
+            if variety and idx in P.ROSE_SLOTS:
+                # H2.4: a rose in this daisy's place (same position, size,
+                # rotation seed and RNG draws; colour from ROSE_SLOTS).
+                flowers.append(FlowerHead(pos, "rose", P.ROSE_SLOTS[idx], None, 0,
+                                          radius, rnd.uniform(0, 6.28)))
+            else:
+                flowers.append(FlowerHead(pos, "disc", petals, center, n_pet,
+                                          radius, rnd.uniform(0, 6.28)))
     return flowers
 
 
@@ -185,6 +191,52 @@ def _ribbon(pts, density=1.0):
         pts.append(Point(dx, by, knot[2] + 0.02, 0, 0, 1, P.RIBBON, 0.2, True, "@"))
 
 
+# H2.4 lavender: three slim spikes rising a little above the dome, leaning
+# slightly outwards between the flower heads. Deterministic (no RNG), added at
+# the end of the point list as one block per spike: stalk, then florets.
+LAVENDER_SPIKES = 3
+LAVENDER_AZIMUTH = 0.35          # radians; spikes 120 degrees apart
+LAVENDER_BASE = (0.20, 0.30)     # radius from the axis, height of the stalk base
+LAVENDER_LEAN = 0.35             # outward lean of the stalk direction
+LAVENDER_LENGTH = 0.62
+LAVENDER_FLOWERING = 0.55        # florets cover the stalk from here to the tip
+LAVENDER_STALK_FROM = 0.35       # the stalk is drawn from here up: lower down it is hidden among the flowers
+LAVENDER_RADIUS = 0.020          # floret cluster radius at its base (tapers to half)
+
+
+def lavender_frame(s):
+    """Base point, unit direction and (u, v) basis of spike ``s``."""
+    a = LAVENDER_AZIMUTH + s * 2 * math.pi / LAVENDER_SPIKES
+    c, si = math.cos(a), math.sin(a)
+    base = (LAVENDER_BASE[0] * c, LAVENDER_BASE[1], LAVENDER_BASE[0] * si)
+    d = norm((LAVENDER_LEAN * c, 1.0, LAVENDER_LEAN * si))
+    u, v = basis(d)
+    return base, d, u, v
+
+
+def _lavender(pts, density=1.0):
+    n_stalk = _count(24, density)
+    n_rings = _count(14, density)
+    per_ring = 7
+    for s in range(LAVENDER_SPIKES):
+        base, d, u, v = lavender_frame(s)
+        side = norm(cross(d, (0.0, 0.0, 1.0)) if abs(d[2]) < 0.9 else cross(d, (1.0, 0.0, 0.0)))
+        for j in range(n_stalk):
+            f = LAVENDER_STALK_FROM + (1.0 - LAVENDER_STALK_FROM) * j / (n_stalk - 1)
+            p = add(base, d, LAVENDER_LENGTH * f)
+            pts.append(Point(p[0], p[1], p[2], side[0], side[1], side[2], P.LAVENDER_STEM, -0.15, True, None))
+        for k in range(n_rings):
+            t = LAVENDER_FLOWERING + (1.0 - LAVENDER_FLOWERING) * k / (n_rings - 1)
+            r = LAVENDER_RADIUS * (1.0 - 0.5 * (t - LAVENDER_FLOWERING) / (1.0 - LAVENDER_FLOWERING))
+            centre = add(base, d, LAVENDER_LENGTH * t)
+            for m in range(per_ring):
+                ang = 2 * math.pi * m / per_ring + k * 0.9  # twist so florets interleave
+                ca, sa = math.cos(ang), math.sin(ang)
+                n = (u[0] * ca + v[0] * sa, u[1] * ca + v[1] * sa, u[2] * ca + v[2] * sa)
+                p = add(centre, n, r)
+                pts.append(Point(p[0], p[1], p[2], n[0], n[1], n[2], P.LAVENDER, -0.05, True, None))
+
+
 def _babies(rnd):
     babies = []
     for _ in range(90):
@@ -206,18 +258,21 @@ def _sparkles(rnd):
     return sparkles
 
 
-def build_scene(seed=DEFAULT_SCENE_SEED, density=1.0):
+def build_scene(seed=DEFAULT_SCENE_SEED, density=1.0, variety=False):
     """Build the bouquet. ``density`` (H2.1) samples the surfaces (stems,
     leaves, paper, ribbon) that many times more finely along each direction;
-    flower heads, baby's breath and sparkles are never resampled. At 1.0 the
-    result is exactly the original scene."""
+    flower heads, baby's breath and sparkles are never resampled. ``variety``
+    (H2.4) turns two daisies into roses and adds three lavender spikes. At
+    density 1.0 without variety the result is exactly the original scene."""
     rnd = random.Random(seed)
     pts = []
-    flowers = _heads_and_stems(pts, rnd, density)
+    flowers = _heads_and_stems(pts, rnd, density, variety)
     _leaves(pts, density)
     _wrap(pts, rnd, density, seed)
     _stem_ends(pts, density)
     _ribbon(pts, density)
+    if variety:
+        _lavender(pts, density)
     babies = _babies(rnd)
     sparkles = _sparkles(rnd)
     return Scene(pts, flowers, babies, sparkles)

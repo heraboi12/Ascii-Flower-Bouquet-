@@ -106,7 +106,9 @@ class Fog(WithH21Reference):
     def test_holes_unchanged_and_within_target(self):
         for c, r in SIZES:
             scn = self.scene(c, r)
-            surf = Scene(scn.points, [], [], [])
+            # Surfaces as defined in H2.1 (stems, leaves, paper, ribbon); the H2.4
+            # lavender florets have intended gaps, like petals.
+            surf = Scene([p for p in scn.points if p.palette is not P.LAVENDER and p.palette is not P.LAVENDER_STEM], [], [], [])
             h = f = 0
             for t in TIMES:
                 g = grid(render(surf, t, c, r, [], HERA), r)

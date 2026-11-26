@@ -128,7 +128,9 @@ class Sway(WithH22):
     def test_only_heads_and_stems_move(self):
         _, scn = self.scenes.get(200, 60)
         per_head, total = motion.stem_layout(scn, P.STEM_GREENS)
-        rest = Scene(list(scn.points[total:]), [], scn.babies, scn.sparkles)
+        # Everything but heads, stems and (H2.4) the lavender spikes, which sway too.
+        rest = Scene([p for p in scn.points[total:] if p.palette is not P.LAVENDER and p.palette is not P.LAVENDER_STEM],
+                     [], scn.babies, scn.sparkles)
         for t in (5.0, 7.3, 11.1):
             self.assertEqual(render(rest, t, 200, 60, [], HERA), render(rest, t, 200, 60, [], H22))
 

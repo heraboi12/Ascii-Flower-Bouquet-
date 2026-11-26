@@ -51,4 +51,4 @@ def kinds():
     return sorted(_REGISTRY)
 
 
-from . import daisy, tulip  # noqa: E402,F401  (register built-in species)
+from . import daisy, rose, tulip  # noqa: E402,F401  (register built-in species)

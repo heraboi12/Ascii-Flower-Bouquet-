@@ -4,7 +4,8 @@
 ``hera``     the Phase 2 look in progress:
              H2.1 «Nitidez»: adaptive surface density, gap fill, floor() rounding;
              H2.2 «Profundidad»: depth fog on surfaces, lighter ribbon;
-             H2.3 «Movimiento»: light breeze sway and petal breathing.
+             H2.3 «Movimiento»: light breeze sway and petal breathing;
+             H2.4 «Variedad»: two roses and three lavender spikes.
 
 A style is a set of parameters, not a second engine: the renderer and the
 scene builder read these switches.
@@ -22,11 +23,12 @@ class Style(NamedTuple):
     light_ribbon: bool = False   # H2.2: ribbon tops out at "%", the knot keeps its "@"
     sway: bool = False           # H2.3: heads (and their stems) drift in a light breeze
     breathing: bool = False      # H2.3: head radius varies by at most 3 %
+    variety: bool = False        # H2.4: roses in two daisy slots, three lavender spikes
 
 
 CLASSIC = Style("classic", adaptive_density=False, gap_fill=False, floor_rounding=False)
 HERA = Style("hera", adaptive_density=True, gap_fill=True, floor_rounding=True,
-             depth_fog=True, light_ribbon=True, sway=True, breathing=True)
+             depth_fog=True, light_ribbon=True, sway=True, breathing=True, variety=True)
 
 STYLES = {s.name: s for s in (CLASSIC, HERA)}
 DEFAULT_STYLE = "classic"   # not switched to "hera" until every Phase 2 milestone is approved

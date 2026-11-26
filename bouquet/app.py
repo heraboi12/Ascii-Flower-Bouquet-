@@ -38,7 +38,7 @@ class Scenes:
     def get(self, cols, rows):
         k = styles.density_for(self.style, Viewport(cols, rows).scale)
         if k not in self._scenes:
-            self._scenes[k] = build_scene(self.cfg.scene_seed, k)
+            self._scenes[k] = build_scene(self.cfg.scene_seed, k, self.style.variety)
         return k, self._scenes[k]
 
     def intro(self, k):
@@ -54,7 +54,7 @@ class Scenes:
             return
         for k in (1.0,) + tuple(d for _, d in styles.DENSITY_STEPS):
             if k not in self._scenes:
-                self._scenes[k] = build_scene(self.cfg.scene_seed, k)
+                self._scenes[k] = build_scene(self.cfg.scene_seed, k, self.style.variety)
             if with_intro:
                 self.intro(k)
 

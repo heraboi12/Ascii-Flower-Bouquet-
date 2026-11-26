@@ -52,9 +52,9 @@ class Math3D(unittest.TestCase):
 
 class Flowers(unittest.TestCase):
     def test_registry(self):
-        self.assertEqual(flowers.kinds(), ["disc", "tulip"])
+        self.assertEqual(flowers.kinds(), ["disc", "rose", "tulip"])  # rose: H2.4, hera only
         with self.assertRaises(KeyError):
-            flowers.get("rose")
+            flowers.get("orchid")
         with self.assertRaises(ValueError):
             flowers.register("disc")(lambda *a: None)
 

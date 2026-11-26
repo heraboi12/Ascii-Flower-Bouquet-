@@ -98,3 +98,31 @@ def swayed_points(points, per_head, total, offsets):
         append((x + ox * w, y, z + oz * w, nx, ny, nz, pal, tone, two_sided, char))
     out.extend(points[total:])
     return out
+
+
+def lavender_layout(scene, palettes):
+    """(start, points per spike) of the trailing lavender block (H2.4), whose
+    points use one of ``palettes``; (0, 0) when the scene has none."""
+    pts = scene.points
+    start = len(pts)
+    while start > 0 and any(pts[start - 1].palette is p for p in palettes):
+        start -= 1
+    n = len(pts) - start
+    return (start, n) if n else (0, 0)
+
+
+def swayed_lavender(points, start, block, spikes, offsets, base_y, height):
+    """Bend each lavender spike towards its breeze offset; the weight grows
+    with height above the stalk base (quadratic), so the base stays put."""
+    out = list(points[:start])
+    per = block // spikes
+    for idx in range(start, start + block):
+        x, y, z, nx, ny, nz, pal, tone, two_sided, char = points[idx]
+        ox, oz = offsets[min((idx - start) // per, spikes - 1)]
+        w = (y - base_y) / height
+        w = 0.0 if w < 0.0 else (1.0 if w > 1.0 else w)
+        w *= w
+        out.append((x + ox * w, y, z + oz * w, nx, ny, nz, pal, tone, two_sided, char))
+    out.extend(points[start + block:])
+    return out
+

@@ -44,3 +44,11 @@ DISC_TYPES = [
     (ORANGE, DARK_CENTER, 9),
 ]
 TULIP_COLORS = [RED, PINK, YELLOW]
+
+# H2.4 «Variedad» (style "hera" only). No new colours: copies of existing
+# ramps, kept as separate lists so the renderer can tell these parts apart.
+LAVENDER = list(PURPLE)         # lavender florets
+LAVENDER_STEM = list(GREENS)    # lavender stalks
+# Head slots that become roses: the red daisy and the second pink daisy keep
+# their place, size and colour.
+ROSE_SLOTS = {2: RED, 9: PINK}
