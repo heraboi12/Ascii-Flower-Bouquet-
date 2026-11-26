@@ -90,7 +90,8 @@ def render(scene, t, cols, rows, hearts, cfg, use_color=True, intro=None):
     # the light stays fixed relative to the viewer.
     shade, n_shade = P.SHADE, len(P.SHADE)
     if style.gap_fill:
-        _surfaces_with_gap_fill(pts, vp, ca, sa, ct, st, cfg.cam_dist, to_int, chars, colors, zbuf)
+        _surfaces_with_gap_fill(pts, vp, ca, sa, ct, st, cfg.cam_dist, to_int, chars, colors, zbuf,
+                                style.depth_fog, style.light_ribbon)
         pts = ()
     for x, y, z, nx, ny, nz, pal, tone, two_sided, override in pts:
         col, row, zt = project(x, y, z)
@@ -169,12 +170,36 @@ def render(scene, t, cols, rows, hearts, cfg, use_color=True, intro=None):
 FILL_DEPTH = 0.12
 FILL_DARKEN = 0.08
 
+# H2.2 depth fog: surfaces lose up to FOG_MAX of brightness with distance
+# (< 2 steps of the 8-step ramp; the colour follows within the same palette),
+# eased with a smoothstep from FOG_NEAR (front quarter of the surface depth
+# range -0.50 .. 0.54, untouched) to FOG_FAR. The darkest character is still
+# ".", so nothing disappears. Filled cells inherit it from their neighbours.
+FOG_NEAR = 0.28
+FOG_FAR = -0.50
+FOG_MAX = 0.20
 
-def _surfaces_with_gap_fill(pts, vp, ca, sa, ct, st, cam_dist, to_int, chars, colors, zbuf):
+# H2.2 lighter ribbon: ribbon points get a slightly lower tone and their
+# brightness is capped so they top out at "%"; the knot keeps its fixed "@".
+RIBBON_TONE = -0.08
+RIBBON_CAP = 0.86
+
+
+def fog_amount(zt):
+    """Brightness removed by the depth fog at view depth ``zt``."""
+    if zt >= FOG_NEAR:
+        return 0.0
+    u = min(1.0, (FOG_NEAR - zt) / (FOG_NEAR - FOG_FAR))
+    return FOG_MAX * u * u * (3 - 2 * u)
+
+
+def _surfaces_with_gap_fill(pts, vp, ca, sa, ct, st, cam_dist, to_int, chars, colors, zbuf,
+                            depth_fog=False, light_ribbon=False):
     cols, view_rows = vp.cols, vp.view_rows
     cx, cy, scale, sx_scale = vp.cx, vp.cy, vp.scale, vp.sx_scale
     shade, n_shade = P.SHADE, len(P.SHADE)
-    no_fill = P.STEM_GREENS
+    no_fill, ribbon = P.STEM_GREENS, P.RIBBON
+    fog_inv = 1.0 / (FOG_NEAR - FOG_FAR)
     surf = [[None] * cols for _ in range(view_rows)]
     bri = [[0.0] * cols for _ in range(view_rows)]
     r0, r1, c0, c1 = view_rows, -1, cols, -1
@@ -205,11 +230,21 @@ def _surfaces_with_gap_fill(pts, vp, ca, sa, ct, st, cam_dist, to_int, chars, co
         dot = (nx * ca - nz * sa) * LX + (ny * ct - nzr * st) * LY + (ny * st + nzr * ct) * LZ
         if dot < 0.0:
             dot = -dot * 0.55 if two_sided else 0.0
+        lighter = light_ribbon and pal is ribbon and not override
+        if lighter:
+            tone += RIBBON_TONE
         b = 0.25 + 0.75 * dot + tone
+        if depth_fog and zt < FOG_NEAR:
+            u = (FOG_NEAR - zt) * fog_inv  # fog_amount(), inlined
+            if u > 1.0:
+                u = 1.0
+            b -= FOG_MAX * u * u * (3 - 2 * u)
         if b > 0.999:
             b = 0.999
         elif b < 0.0:
             b = 0.0
+        if lighter and b > RIBBON_CAP:
+            b = RIBBON_CAP
         zrow[col] = zt
         chars[row][col] = override or shade[int(b * n_shade)]
         colors[row][col] = pal[int(b * len(pal))]

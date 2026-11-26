@@ -69,7 +69,7 @@ python3 bouquet3d.py --message "for Ana ♥" --speed 0.4 --hearts 30
 | `--hearts` | How many hearts float in the background | `18` |
 | `--fps` | Frame rate | `24` |
 | `--color` | `auto` (honours [`NO_COLOR`](https://no-color.org)), `256` or `none` | `auto` |
-| `--style` | `classic` (the current look) or `hera` (Phase 2 preview: sharper surfaces on big terminals) | `classic` |
+| `--style` | `classic` (the current look) or `hera` (Phase 2 preview: sharper surfaces on big terminals, soft depth fog, lighter ribbon) | `classic` |
 | `--no-intro` | Skip the ~3 s blooming intro | intro on |
 | `--no-credit` | Hide the on-screen signature (`Hera.Boy`) | shown |
 | `--fixes` | Opt-in fixes that change a few pixels (see below) | off |
@@ -141,6 +141,7 @@ python3 -m unittest discover -s tests -v
 - `tests/test_intro.py` checks the intro, including that from 2.8 s on the output is byte-identical to `--no-intro`.
 - `python3 tools/intro_docs.py` writes the intro storyboard, comparison gallery and a full-run player to `docs/intro/`; `python3 tools/benchmark_intro.py` measures intro frames. Design notes: [docs/intro/DESIGN.md](docs/intro/DESIGN.md).
 - `tests/test_h21.py` covers the `hera` style (density, gap fill, holes, outline, continuity); `python3 tools/benchmark_h21.py` and `python3 tools/h21_docs.py` measure it and write before/after pages to `docs/phase2/h21/` ([notes](docs/phase2/h21/README.md)).
+- `tests/test_h22.py` covers the depth fog and lighter ribbon of `hera`; `python3 tools/benchmark_h22.py` and `python3 tools/h22_docs.py` write to `docs/phase2/h22/` ([notes](docs/phase2/h22/README.md)).
 
 To run the original exactly as published:
 
