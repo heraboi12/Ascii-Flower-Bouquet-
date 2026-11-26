@@ -11,6 +11,7 @@ import math
 import unicodedata
 
 from . import flowers as flower_registry
+from . import motion
 from . import palette as P
 from . import style as styles
 from .math3d import PIVOT_Y, Viewport, light_direction, make_camera
@@ -81,6 +82,20 @@ def render(scene, t, cols, rows, hearts, cfg, use_color=True, intro=None):
             chars[row][col] = ch
             colors[row][col] = color
 
+    # H2.3 motion (hera, after the intro): breeze offsets per head, stems bent
+    # to follow, and petal breathing. Off during the intro and in classic.
+    env = motion.envelope(t) if (intro is None and (style.sway or style.breathing)) else 0.0
+    offsets = None
+    if env > 0.0 and style.sway:
+        amp = motion.sway_amplitude(sx_scale) * env
+        offsets = []
+        for i in range(len(flowers)):
+            ux, uz = motion.sway_unit(i, t)
+            offsets.append((ux * amp, uz * amp))
+        per_head, total = _stem_layout(scene)
+        if per_head > 1:
+            pts = motion.swayed_points(pts, per_head, total, offsets)
+
     # Hearts: behind everything (depth -50), gently swaying sideways.
     for x, y, _, phase, color in hearts:
         col = int((x + 0.015 * math.sin(t * 1.2 + phase)) * cols) % cols
@@ -114,7 +129,12 @@ def render(scene, t, cols, rows, hearts, cfg, use_color=True, intro=None):
             if intro.head_scale[i] <= 0.0:
                 continue
             radius *= intro.head_scale[i]
+        if env > 0.0 and style.breathing:
+            radius *= 1.0 + env * motion.breath(i, t)
         x, y, z = head.pos
+        if offsets is not None:
+            x += offsets[i][0]
+            z += offsets[i][1]
         fx, fy, zt, f = project_f(x, y, z)
         rx, ry = radius * f * sx_scale, radius * f * scale
         dim = -0.4 * (1 - min(1.0, max(0.0, (zt + 0.6) / 1.2)))
@@ -285,6 +305,19 @@ def _surfaces_with_gap_fill(pts, vp, ca, sa, ct, st, cam_dist, to_int, chars, co
         zbuf[r][c] = z - 1e-3
         chars[r][c] = shade[int(b * n_shade)]
         colors[r][c] = pal[int(b * len(pal))]
+
+
+_STEM_LAYOUTS = {}
+
+
+def _stem_layout(scene):
+    """Cached motion.stem_layout() per scene (scenes are built once)."""
+    key = id(scene.points)
+    hit = _STEM_LAYOUTS.get(key)
+    if hit is None or hit[0] is not scene.points:
+        hit = (scene.points,) + motion.stem_layout(scene, P.STEM_GREENS)
+        _STEM_LAYOUTS[key] = hit
+    return hit[1], hit[2]
 
 
 def encode(chars, colors, use_color=True):
