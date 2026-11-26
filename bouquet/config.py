@@ -39,6 +39,7 @@ class Config:
     credit: bool = True
     color: str = "auto"          # auto | 256 | none
     fixes: bool = False          # opt-in fixes that change pixels (see README)
+    intro: bool = True           # "Florecer" opening (~3 s); not used by --once
     # Reproducibility
     seed: Optional[int] = None   # runtime randomness (hearts); None = unseeded
     scene_seed: int = DEFAULT_SCENE_SEED
@@ -75,7 +76,7 @@ class Config:
 
 
 _FIELDS = {f.name for f in fields(Config)}
-_BOOL = {"credit", "fixes", "once"}
+_BOOL = {"credit", "fixes", "once", "intro"}
 _NUMBER = {"spin_speed", "tilt", "cam_dist", "fps", "time"}
 _INT = {"hearts", "scene_seed", "seed", "frames"}
 _STR = {"message", "color"}

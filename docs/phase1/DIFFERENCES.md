@@ -1,5 +1,11 @@
 # Fase 1: diferencias respecto al original
 
+> **Nota (Hito 1.5).** Desde el hito «Florecer», la ejecución por defecto
+> empieza con una introducción de unos 3 s que el original no tenía. Todo lo
+> que sigue en este documento se refiere a `--no-intro`, el modo que se compara
+> con el original. Desde 2,8 s, la salida con introducción es idéntica a la de
+> `--no-intro` (ver [docs/intro/DESIGN.md](../intro/DESIGN.md)).
+
 ## Con la configuración por defecto: solo la firma
 
 ### Firma en pantalla: `Hera.Boy` (cambio solicitado)

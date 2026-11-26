@@ -32,6 +32,8 @@ def build_parser():
                       help="auto (default; honours NO_COLOR), 256 or none")
     look.add_argument("--no-credit", dest="credit", action="store_const", const=False,
                       help="hide the on-screen signature line (credits stay in NOTICE.md)")
+    look.add_argument("--no-intro", dest="intro", action="store_const", const=False,
+                      help="skip the ~3 s blooming intro and start with the full bouquet")
     look.add_argument("--fixes", action="store_const", const=True,
                       help="enable fixes that slightly change the picture (see README)")
 

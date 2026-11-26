@@ -22,6 +22,8 @@ On Windows use `python bouquet3d.py` instead.
 
 Press `Ctrl+C` to stop it.
 
+It opens with a short intro (about 3 seconds) in which the bouquet blooms into place: a little sparkle, the stems and wrap growing upward, the flowers opening, then the message typing itself in. Use `--no-intro` to start straight away with the full bouquet.
+
 ### macOS (Apple Silicon and Intel)
 
 macOS already ships Python 3.9 with the Xcode Command Line Tools, which is enough:
@@ -67,13 +69,14 @@ python3 bouquet3d.py --message "for Ana ♥" --speed 0.4 --hearts 30
 | `--hearts` | How many hearts float in the background | `18` |
 | `--fps` | Frame rate | `24` |
 | `--color` | `auto` (honours [`NO_COLOR`](https://no-color.org)), `256` or `none` | `auto` |
+| `--no-intro` | Skip the ~3 s blooming intro | intro on |
 | `--no-credit` | Hide the on-screen signature (`Hera.Boy`) | shown |
 | `--fixes` | Opt-in fixes that change a few pixels (see below) | off |
 | `--seed` | Seed for the hearts, for a reproducible animation | random |
 | `--scene-seed` | Seed for the bouquet layout | `21` |
 | `--size COLSxROWS` | Force the drawing size instead of using the window size | window |
-| `--once` | Print one frame and exit (`--time` picks the moment) | |
-| `--frames N` | Stop after N frames | |
+| `--once` | Print one frame of the full bouquet and exit (`--time` picks the moment; never shows the intro) | |
+| `--frames N` | Stop after N frames (intro frames included) | |
 | `--config FILE` | Load settings from a `.json` file (or `.toml` on Python 3.11+) | |
 | `--print-config` | Print the effective settings as JSON | |
 
@@ -116,6 +119,7 @@ Every part of the bouquet is a set of 3D points. Each frame the points get rotat
 | `bouquet/math3d.py` | Vectors, light direction, camera projection |
 | `bouquet/render.py` | Depth buffer, shading, text rows, ANSI output |
 | `bouquet/particles.py` | Floating hearts |
+| `bouquet/intro.py` | The "Florecer" opening: what is visible, and how big, during the first 3 s |
 | `bouquet/config.py`, `cli.py` | Settings, config files, command line |
 | `bouquet/terminal.py`, `app.py` | Terminal setup, main loop, clean exit |
 
@@ -132,6 +136,8 @@ python3 -m unittest discover -s tests -v
 - `tests/test_equivalence.py` checks that the package writes byte-for-byte the same output as the untouched original in [reference/](reference/), with time, terminal size and randomness pinned.
 - `python3 tools/benchmark.py` compares render speed with the original.
 - `python3 tools/gallery.py` writes a side-by-side HTML comparison to `docs/phase1/gallery.html`.
+- `tests/test_intro.py` checks the intro, including that from 2.8 s on the output is byte-identical to `--no-intro`.
+- `python3 tools/intro_docs.py` writes the intro storyboard, comparison gallery and a full-run player to `docs/intro/`; `python3 tools/benchmark_intro.py` measures intro frames. Design notes: [docs/intro/DESIGN.md](docs/intro/DESIGN.md).
 
 To run the original exactly as published:
 

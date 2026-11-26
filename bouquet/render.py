@@ -31,11 +31,13 @@ def text_width(text):
     return sum(char_width(ch) for ch in text)
 
 
-def _put_text(chars, colors, row, text, color_at, cols):
+def _put_text(chars, colors, row, text, color_at, cols, limit=None):
     """Centre ``text`` on ``row``. Wide characters take two cells; the second
-    cell holds ``""`` so the line keeps its on-screen width."""
+    cell holds ``""`` so the line keeps its on-screen width. ``limit`` draws
+    only the first characters while keeping the full text's centring (used to
+    type the message during the intro without it sliding sideways)."""
     col = max(0, (cols - text_width(text)) // 2)
-    for i, ch in enumerate(text):
+    for i, ch in enumerate(text if limit is None else text[:limit]):
         w = char_width(ch)
         if col + w > cols:
             break
@@ -47,9 +49,15 @@ def _put_text(chars, colors, row, text, color_at, cols):
         col += w
 
 
-def render(scene, t, cols, rows, hearts, cfg, use_color=True):
-    """Return the frame for time ``t`` (seconds) as a string starting with HOME."""
+def render(scene, t, cols, rows, hearts, cfg, use_color=True, intro=None):
+    """Return the frame for time ``t`` (seconds) as a string starting with HOME.
+
+    ``intro`` is an :class:`bouquet.intro.IntroFrame` while the opening plays;
+    ``None`` draws the full bouquet.
+    """
     pts, flowers, babies, sparkles = scene
+    if intro is not None:
+        pts = intro.points
     chars = [[" "] * cols for _ in range(rows)]
     colors = [[0] * cols for _ in range(rows)]
     zbuf = [[-1e9] * cols for _ in range(rows)]
@@ -93,22 +101,31 @@ def render(scene, t, cols, rows, hearts, cfg, use_color=True):
         plot(col, row, zt, ch, pal[int(b * len(pal))])
 
     # Flower heads: flat shapes facing the camera, dimmed when at the back.
-    for head in flowers:
+    for i, head in enumerate(flowers):
+        radius = head.radius
+        if intro is not None:
+            if intro.head_scale[i] <= 0.0:
+                continue
+            radius *= intro.head_scale[i]
         x, y, z = head.pos
         fx, fy, zt, f = project_f(x, y, z)
-        rx, ry = head.radius * f * sx_scale, head.radius * f * scale
+        rx, ry = radius * f * sx_scale, radius * f * scale
         dim = -0.4 * (1 - min(1.0, max(0.0, (zt + 0.6) / 1.2)))
         rot = head.seed + ang * 0.7
         flower_registry.get(head.kind)(head, fx, fy, rx, ry, zt, dim, rot, plot)
 
     # Baby's breath: twinkling dots inside the dome.
-    for x, y, z, phase in babies:
+    for i, (x, y, z, phase) in enumerate(babies):
+        if intro is not None and not intro.baby_on[i]:
+            continue
         col, row, zt = project(x, y, z)
         star = math.sin(t * 2 + phase) > 0.6
         plot(col, row, zt + 0.02, "*" if star else "·", P.BABY_STAR if star else P.BABY_DOT)
 
     # Sparkles: a twinkling halo around the bouquet.
-    for x, y, z, phase, speed in sparkles:
+    for i, (x, y, z, phase, speed) in enumerate(sparkles):
+        if intro is not None and not intro.sparkle_on[i]:
+            continue
         col, row, zt = project(x, y, z)
         tw = math.sin(t * speed + phase)
         if tw > 0.85:
@@ -118,13 +135,22 @@ def render(scene, t, cols, rows, hearts, cfg, use_color=True):
         elif tw > 0.0:
             plot(col, row, zt, "·", P.SPARKLE_DIM)
 
+    # Intro seed sparkle at the foot of the stems, drawn on top.
+    if intro is not None and intro.seed is not None:
+        x, y, z, ch, color = intro.seed
+        col, row, _ = project(x, y, z)
+        plot(col, row, 1e9, ch, color)
+
     # Message with a colour wave, then the signature line.
     shift = int(t * 6)
     msg_colors = P.MSG_COLORS
     _put_text(chars, colors, rows - 2, cfg.message,
-              lambda i: msg_colors[(i + shift) % len(msg_colors)], cols)
+              lambda i: msg_colors[(i + shift) % len(msg_colors)], cols,
+              None if intro is None else intro.message_chars)
     if cfg.credit:
-        _put_text(chars, colors, rows - 1, CREDIT_TEXT, lambda i: P.CREDIT_COLOR, cols)
+        sig_color = P.CREDIT_COLOR if intro is None else intro.signature_color
+        if sig_color is not None:
+            _put_text(chars, colors, rows - 1, CREDIT_TEXT, lambda i: sig_color, cols)
 
     return HOME + encode(chars, colors, use_color) + RESET
 

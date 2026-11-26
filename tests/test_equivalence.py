@@ -146,15 +146,19 @@ class SignatureDifference(unittest.TestCase):
 
 
 class MainLoopEquivalence(unittest.TestCase):
-    """The whole stdout byte stream of main(): setup, frames, resize, exit."""
+    """The whole stdout byte stream of main(): setup, frames, resize, exit.
+
+    The original has no intro, so these runs use --no-intro; the intro has
+    its own tests (tests/test_intro.py), including continuity with this mode.
+    """
 
     def test_default_run(self):
         sizes = [(121, 41)] * 30
-        self.assertEqual(run_new_main(30, sizes), swap_signature(run_original_main(30, sizes)))
+        self.assertEqual(run_new_main(30, sizes, ["--no-intro"]), swap_signature(run_original_main(30, sizes)))
 
     def test_run_with_resizes(self):
         sizes = [(81, 31)] * 5 + [(161, 51)] * 5 + [(10, 5)] * 5 + [(81, 31)] * 5
-        a, b = run_new_main(20, sizes), swap_signature(run_original_main(20, sizes))
+        a, b = run_new_main(20, sizes, ["--no-intro"]), swap_signature(run_original_main(20, sizes))
         self.assertEqual(a.count("\033[2J"), 1 + 4 + 1)  # start + 4 resizes + exit
         self.assertEqual(a, b)
 
@@ -164,7 +168,7 @@ class MainLoopEquivalence(unittest.TestCase):
         import os
         sizes = [(81, 31)] * 8
         with pinned_environment(8, sizes) as out, \
-                unittest.mock.patch("sys.argv", ["bouquet3d.py"]):
+                unittest.mock.patch("sys.argv", ["bouquet3d.py", "--no-intro"]):
             runpy.run_path(os.path.join(ROOT, "bouquet3d.py"), run_name="__main__")
         self.assertEqual(out.getvalue(), swap_signature(run_original_main(8, sizes)))
 

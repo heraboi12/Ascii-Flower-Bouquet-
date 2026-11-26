@@ -10,6 +10,7 @@ import time
 
 from . import terminal
 from .config import Config, use_color
+from .intro import Intro
 from .particles import update_hearts
 from .render import render
 from .scene import build_scene
@@ -22,7 +23,8 @@ def make_rng(cfg):
 
 
 def render_once(cfg, out=None):
-    """Print one frame (no cursor hiding, no screen clearing) and return."""
+    """Print one frame (no cursor hiding, no screen clearing) and return.
+    Always the full bouquet: the intro is never applied here."""
     out = out or sys.stdout
     colored = use_color(cfg)
     scene = build_scene(cfg.scene_seed)
@@ -42,6 +44,7 @@ def run(cfg):
         sys.stderr.write("bouquet: stdout is not a terminal; try --once or --frames N\n")
 
     scene = build_scene(cfg.scene_seed)
+    intro = Intro(scene) if cfg.intro else None
     rng = make_rng(cfg)
     hearts = []
     frame_time = 1 / cfg.fps
@@ -59,7 +62,11 @@ def run(cfg):
                     sys.stdout.write(terminal.CLEAR)
                     last_size = (cols, rows)
                 update_hearts(hearts, dt, rng, cfg.hearts, spawn_visible=cfg.fixes)
-                sys.stdout.write(render(scene, now - start, cols, rows, hearts, cfg, colored))
+                t = now - start
+                intro_frame = intro.frame(t, len(cfg.message)) if intro is not None else None
+                if intro_frame is None:
+                    intro = None  # intro over: never evaluated again
+                sys.stdout.write(render(scene, t, cols, rows, hearts, cfg, colored, intro_frame))
                 sys.stdout.flush()
                 frames += 1
                 if cfg.frames is not None and frames >= cfg.frames:
