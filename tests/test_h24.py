@@ -52,7 +52,7 @@ class Composition(unittest.TestCase):
     def test_switch(self):
         self.assertTrue(styles.HERA.variety)
         self.assertFalse(styles.CLASSIC.variety)
-        self.assertEqual(Config().style, "classic")
+        self.assertEqual(Config().style, "hera")  # default since 1.0
         self.assertEqual(build_scene(), build_scene(variety=False))
 
     def test_heads(self):

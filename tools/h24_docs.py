@@ -34,7 +34,7 @@ from bouquet.scene import build_scene  # noqa: E402
 OUT = os.path.join(ROOT, "docs", "phase2", "h24")
 SIZES = [(80, 30), (120, 40), (160, 50), (200, 60), (240, 70), (300, 90)]
 H23_STYLE = styles.HERA._replace(name="h23-reference", variety=False)
-VARIANTS = [("classic", "classic (Fase 1.5)", Config()),
+VARIANTS = [("classic", "classic (Fase 1.5)", Config(style="classic")),
             ("h23", "H2.3 (aprobado)", Config(style="h23-reference")),
             ("h24", "H2.4 (rosas + lavanda)", Config(style="hera"))]
 BASE = build_scene()

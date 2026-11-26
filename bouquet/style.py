@@ -1,11 +1,11 @@
 """Visual styles.
 
-``classic``  the Phase 1.5 look, byte for byte (default for now).
-``hera``     the Phase 2 look in progress:
+``hera``     the default look (version 1.0):
              H2.1 «Nitidez»: adaptive surface density, gap fill, floor() rounding;
              H2.2 «Profundidad»: depth fog on surfaces, lighter ribbon;
              H2.3 «Movimiento»: light breeze sway and petal breathing;
              H2.4 «Variedad»: two roses and three lavender spikes.
+``classic``  the original look (Phase 1.5), byte for byte: ``--style classic``.
 
 A style is a set of parameters, not a second engine: the renderer and the
 scene builder read these switches.
@@ -31,7 +31,7 @@ HERA = Style("hera", adaptive_density=True, gap_fill=True, floor_rounding=True,
              depth_fog=True, light_ribbon=True, sway=True, breathing=True, variety=True)
 
 STYLES = {s.name: s for s in (CLASSIC, HERA)}
-DEFAULT_STYLE = "classic"   # not switched to "hera" until every Phase 2 milestone is approved
+DEFAULT_STYLE = "hera"      # since 1.0; "classic" keeps the original look
 
 # Density policy (H2.1, approved table): thresholds on the viewport scale
 # (math3d.Viewport.scale), each halfway between two evaluated sizes:

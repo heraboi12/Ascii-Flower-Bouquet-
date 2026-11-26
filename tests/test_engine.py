@@ -111,8 +111,8 @@ class Rendering(unittest.TestCase):
         """--fixes may only differ where int() and floor() disagree: column 0
         or row 0. Documented in docs/phase1/DIFFERENCES.md."""
         for t in [i * 0.37 for i in range(40)]:
-            a = plain_rows(render(SCENE, t, 40, 14, [], Config()))
-            b = plain_rows(render(SCENE, t, 40, 14, [], Config(fixes=True)))
+            a = plain_rows(render(SCENE, t, 40, 14, [], Config(style="classic")))
+            b = plain_rows(render(SCENE, t, 40, 14, [], Config(style="classic", fixes=True)))
             for r, (ra, rb) in enumerate(zip(a, b)):
                 for c, (ca, cb) in enumerate(zip(ra, rb)):
                     if ca != cb:
@@ -205,6 +205,21 @@ class AppBehaviour(unittest.TestCase):
             with mock.patch.object(sys, "stdout", io.StringIO()), mock.patch.object(sys, "stderr", err):
                 run(Config())
         self.assertIn("not a terminal", err.getvalue())
+
+    def test_closed_pipe_ends_quietly(self):
+        """Output into a pipe whose reader has gone: no traceback, exit 0."""
+        import subprocess
+        script = os.path.join(support.ROOT, "bouquet3d.py")
+        for args in (["--once", "--size", "300x90"], ["--frames", "3", "--size", "120x40"], ["--print-config"]):
+            with self.subTest(args=args):
+                r, w = os.pipe()
+                os.close(r)  # nobody will ever read
+                try:
+                    p = subprocess.run([sys.executable, script] + args, stdout=w, stderr=subprocess.PIPE, timeout=60)
+                finally:
+                    os.close(w)
+                self.assertEqual(p.returncode, 0)
+                self.assertEqual(p.stderr.decode(), "")
 
     def test_no_color_env(self):
         with support.pinned_environment(1000, [(81, 31)]) as out:

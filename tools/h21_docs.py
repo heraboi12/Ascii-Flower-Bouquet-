@@ -30,7 +30,7 @@ from bouquet.scene import build_scene  # noqa: E402
 
 OUT = os.path.join(ROOT, "docs", "phase2", "h21")
 SIZES = [(80, 30), (120, 40), (160, 50), (200, 60), (240, 70), (300, 90)]
-CLASSIC, HERA = Config(), Config(style="hera")
+CLASSIC, HERA = Config(style="classic"), Config(style="hera")
 BASE = build_scene()
 STYLE = """body{background:#111;color:#ddd;font:14px/1.45 -apple-system,system-ui,sans-serif;margin:24px}
 h2{margin-top:34px;border-top:1px solid #333;padding-top:12px}.pair{display:flex;gap:14px;flex-wrap:wrap}

@@ -27,6 +27,7 @@ from bouquet.render import render
 from bouquet.scene import build_scene
 
 SCENE = build_scene()
+CLASSIC = Config(style="classic")  # Hito 1.5 was built on the classic look (default until 1.0)
 FPS = 24
 SNAPSHOT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "snapshots")
 SNAPSHOT_TIMES = (0.3, 1.2, 2.2)
@@ -40,7 +41,7 @@ def split_frames(stream):
 
 
 def intro_render(t, cols=80, rows=30, cfg=None, hearts=()):
-    cfg = cfg or Config()
+    cfg = cfg or CLASSIC
     return render(SCENE, t, cols, rows, list(hearts), cfg, True,
                   I.Intro(SCENE).frame(t, len(cfg.message)))
 
@@ -49,8 +50,8 @@ class Continuity(unittest.TestCase):
     def test_frames_after_settled_match_no_intro_run(self):
         n = 6 * FPS  # 6 s
         sizes = [(101, 35)] * (n + 1)
-        with_intro = split_frames(run_new_main(n, sizes))
-        without = split_frames(run_new_main(n, sizes, ["--no-intro"]))
+        with_intro = split_frames(run_new_main(n, sizes, ["--style", "classic"]))
+        without = split_frames(run_new_main(n, sizes, ["--style", "classic", "--no-intro"]))
         self.assertEqual(len(with_intro), n)
         self.assertEqual(len(without), n)
         first_settled = next(i for i in range(n) if i / FPS >= I.SETTLED)
@@ -63,8 +64,8 @@ class Continuity(unittest.TestCase):
     def test_continuity_survives_resizes_during_intro(self):
         n = 5 * FPS
         sizes = [(81, 31)] * 20 + [(141, 45)] * 20 + [(61, 25)] * 30 + [(101, 35)] * (n + 1)
-        a = split_frames(run_new_main(n, sizes))
-        b = split_frames(run_new_main(n, sizes, ["--no-intro"]))
+        a = split_frames(run_new_main(n, sizes, ["--style", "classic"]))
+        b = split_frames(run_new_main(n, sizes, ["--style", "classic", "--no-intro"]))
         for i in range(n):
             if i / FPS >= I.SETTLED:
                 self.assertEqual(a[i], b[i], "frame %d differs" % i)
@@ -72,7 +73,7 @@ class Continuity(unittest.TestCase):
     def test_settled_frames_equal_full_bouquet_at_any_time(self):
         for t in (I.SETTLED, 2.85, 2.9, 2.99):
             for cols, rows in ((20, 12), (80, 30), (200, 60)):
-                full = render(SCENE, t, cols, rows, [], Config())
+                full = render(SCENE, t, cols, rows, [], CLASSIC)
                 self.assertEqual(intro_render(t, cols, rows), full, "t=%s %dx%d" % (t, cols, rows))
 
     def test_intro_ends_at_duration(self):
@@ -168,7 +169,7 @@ class Rendering(unittest.TestCase):
     def test_typing_keeps_the_message_centred(self):
         import re
         ansi = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
-        final = ansi.sub("", render(SCENE, 5.0, 80, 30, [], Config())).split("\n")[-2]
+        final = ansi.sub("", render(SCENE, 5.0, 80, 30, [], CLASSIC)).split("\n")[-2]
         start = final.index("f")
         for t in (1.75, 1.9, 2.1, 2.3):
             row = ansi.sub("", intro_render(t)).split("\n")[-2]
@@ -190,11 +191,11 @@ class Rendering(unittest.TestCase):
 
     def test_no_credit_still_hides_signature(self):
         import re
-        f = intro_render(2.7, cfg=Config(credit=False))
+        f = intro_render(2.7, cfg=Config(style="classic", credit=False))
         self.assertNotIn("Hera.Boy", re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", f))
 
     def test_reproducible(self):
-        self.assertEqual(run_new_main(40, [(81, 31)] * 41), run_new_main(40, [(81, 31)] * 41))
+        self.assertEqual(run_new_main(40, [(81, 31)] * 41, ["--style", "classic"]), run_new_main(40, [(81, 31)] * 41, ["--style", "classic"]))
 
 
 class Snapshots(unittest.TestCase):
@@ -243,7 +244,7 @@ class AppAndCli(unittest.TestCase):
         outs = []
         for intro in (True, False):
             out = io.StringIO()
-            render_once(Config(size=(80, 30), seed=1, intro=intro, time=0.5), out)
+            render_once(Config(style="classic", size=(80, 30), seed=1, intro=intro, time=0.5), out)
             outs.append(out.getvalue())
         self.assertEqual(outs[0], outs[1])
         import re
@@ -251,7 +252,7 @@ class AppAndCli(unittest.TestCase):
 
     def test_frames_count_includes_intro_frames(self):
         with pinned_environment(1000, [(81, 31)]) as out:
-            run(Config(frames=10))
+            run(Config(style="classic", frames=10))
         frames = split_frames(out.getvalue())
         self.assertEqual(len(frames), 10)
         import re
@@ -260,7 +261,7 @@ class AppAndCli(unittest.TestCase):
 
     def test_ctrl_c_during_intro_restores_terminal(self):
         with pinned_environment(5, [(81, 31)]) as out:  # 5th sleep = Ctrl+C at ~0.17 s
-            run(Config())
+            run(CLASSIC)
         text = out.getvalue()
         self.assertEqual(len(split_frames(text)), 5)
         self.assertTrue(text.endswith("\033[0m\033[?25h\033[2J\033[H\033[38;5;205m♥\033[0m\n"))

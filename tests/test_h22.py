@@ -56,7 +56,7 @@ class StyleSwitches(unittest.TestCase):
     def test_hera_has_both_effects_and_classic_none(self):
         self.assertTrue(styles.HERA.depth_fog and styles.HERA.light_ribbon)
         self.assertFalse(styles.CLASSIC.depth_fog or styles.CLASSIC.light_ribbon)
-        self.assertEqual(Config().style, "classic")
+        self.assertEqual(Config().style, "hera")  # default since 1.0
 
     def test_fog_curve(self):
         self.assertEqual(R.fog_amount(R.FOG_NEAR), 0.0)

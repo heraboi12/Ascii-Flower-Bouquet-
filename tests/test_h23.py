@@ -50,7 +50,7 @@ class Timing(unittest.TestCase):
     def test_switches(self):
         self.assertTrue(styles.HERA.sway and styles.HERA.breathing)
         self.assertFalse(styles.CLASSIC.sway or styles.CLASSIC.breathing)
-        self.assertEqual(Config().style, "classic")
+        self.assertEqual(Config().style, "hera")  # default since 1.0
 
     def test_envelope_starts_after_the_intro_and_is_smooth(self):
         self.assertEqual(motion.envelope(0.0), 0.0)

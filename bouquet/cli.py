@@ -34,7 +34,7 @@ def build_parser():
     look.add_argument("--no-credit", dest="credit", action="store_const", const=False,
                       help="hide the on-screen signature line (credits stay in NOTICE.md)")
     look.add_argument("--style", choices=sorted(STYLES),
-                      help="classic (default: the Phase 1.5 look) or hera (Phase 2 in progress: sharper surfaces)")
+                      help="hera (default: depth, a light breeze, roses and lavender) or classic (the original look)")
     look.add_argument("--no-intro", dest="intro", action="store_const", const=False,
                       help="skip the ~3 s blooming intro and start with the full bouquet")
     look.add_argument("--fixes", action="store_const", const=True,

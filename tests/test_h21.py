@@ -24,7 +24,7 @@ from bouquet.render import render
 from bouquet.scene import Point, Scene, build_scene
 
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
-HERA, CLASSIC = Config(style="hera"), Config()
+HERA, CLASSIC = Config(style="hera"), Config(style="classic")
 # Since H2.3, "hera" also moves (breeze, breathing) after the intro, and since
 # H2.4 it has roses and lavender. The H2.1 guarantees (outline, jitter, heads,
 # holes, saturation) are about the H2.1 bouquet, so these tests use "hera"
@@ -63,9 +63,9 @@ def hera_scene(cols, rows):
 
 
 class StyleAndDensityPolicy(unittest.TestCase):
-    def test_default_is_still_classic(self):
-        self.assertEqual(Config().style, "classic")
-        self.assertEqual(styles.DEFAULT_STYLE, "classic")
+    def test_default_is_hera_since_1_0(self):
+        self.assertEqual(Config().style, "hera")
+        self.assertEqual(styles.DEFAULT_STYLE, "hera")
 
     def test_approved_density_table(self):
         expected = {(80, 30): 1.0, (120, 40): 1.0, (160, 50): 1.25,
@@ -75,9 +75,10 @@ class StyleAndDensityPolicy(unittest.TestCase):
             self.assertEqual(styles.density_for(styles.CLASSIC, Viewport(c, r).scale), 1.0)
         self.assertEqual(styles.density_for(styles.HERA, Viewport(1000, 400).scale), 1.75)  # capped
 
-    def test_classic_style_flag_is_byte_identical_to_default(self):
+    def test_default_run_is_the_hera_style(self):
         sizes = [(121, 41)] * 30
-        self.assertEqual(run_new_main(30, sizes, ["--style", "classic"]), run_new_main(30, sizes))
+        self.assertEqual(run_new_main(30, sizes, ["--style", "hera"]), run_new_main(30, sizes))
+        self.assertNotEqual(run_new_main(30, sizes, ["--style", "classic"]), run_new_main(30, sizes))
 
 
 class DenseScenes(unittest.TestCase):

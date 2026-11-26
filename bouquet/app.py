@@ -1,9 +1,11 @@
 """Main loop.
 
-With default settings the bytes written to stdout are identical to the
-original script's (see tests/test_equivalence.py).
+With ``--style classic`` (and ``--no-intro``) the bytes written to stdout
+are identical to the original script's, apart from the signature line (see
+tests/test_equivalence.py). The default style is ``hera``.
 """
 
+import os
 import random
 import sys
 import time
@@ -120,17 +122,32 @@ def run(cfg):
         print("\033[38;5;205m♥\033[0m" if colored else "♥")
 
 
+def _silence_stdout():
+    """Point stdout at /dev/null so Python's final flush cannot raise again."""
+    try:
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull, sys.stdout.fileno())
+    except (OSError, ValueError, AttributeError):
+        pass
+
+
 def main(argv=None):
     from .cli import parse_args, print_config
 
     cfg, args = parse_args(argv)
-    if args.print_config:
-        print_config(cfg)
-    elif cfg.once:
-        terminal.prepare_stdout()
-        render_once(cfg)
-    else:
-        run(cfg)
+    try:
+        if args.print_config:
+            print_config(cfg)
+        elif cfg.once:
+            terminal.prepare_stdout()
+            render_once(cfg)
+        else:
+            run(cfg)
+        sys.stdout.flush()  # small outputs fail here, not at interpreter exit
+    except BrokenPipeError:
+        # The reader went away (e.g. `bouquet --once | head -1`): stop quietly.
+        _silence_stdout()
+        sys.exit(0)
 
 
 __all__ = ["Config", "main", "run", "render_once"]

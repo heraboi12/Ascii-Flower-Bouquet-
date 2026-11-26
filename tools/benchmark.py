@@ -67,7 +67,7 @@ def main():
 
     ref = load_reference()
     ref_scene, new_scene = ref.build_scene(), build_scene()
-    cfg = Config()
+    cfg = Config(style="classic")  # compared with the original
 
     lines = []
     w = lines.append

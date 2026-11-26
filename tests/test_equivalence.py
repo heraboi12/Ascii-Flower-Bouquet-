@@ -19,6 +19,9 @@ from support import (HEART_SEED, NEW_SIGNATURE, ORIGINAL_SIGNATURE, SIZES,
 from reference.loader import ORIGINAL_SHA256, original_sha256
 
 from bouquet.config import Config
+
+# Since 1.0 the default style is "hera"; the original look is "classic".
+CLASSIC = Config(style="classic")
 from bouquet.particles import update_hearts
 from bouquet.render import render
 from bouquet.scene import build_scene
@@ -85,16 +88,16 @@ class FrameEquivalence(unittest.TestCase):
             with self.subTest(size=(cols, rows)):
                 self.assertFramesEqual(
                     _ref_frames(self.ref, cols, rows, 24, 0.5),
-                    _new_frames(Config(), cols, rows, 24, 0.5), "%dx%d" % (cols, rows))
+                    _new_frames(CLASSIC, cols, rows, 24, 0.5), "%dx%d" % (cols, rows))
 
     def test_smooth_24fps(self):
         self.assertFramesEqual(_ref_frames(self.ref, 120, 40, 48, 1 / 24),
-                               _new_frames(Config(), 120, 40, 48, 1 / 24), "120x40@24fps")
+                               _new_frames(CLASSIC, 120, 40, 48, 1 / 24), "120x40@24fps")
 
     def test_long_run_hearts_recycle(self):
         # 3 s steps up to ~3 minutes: hearts cross the screen and respawn.
         self.assertFramesEqual(_ref_frames(self.ref, 100, 36, 60, 3.0),
-                               _new_frames(Config(), 100, 36, 60, 3.0), "100x36 long")
+                               _new_frames(CLASSIC, 100, 36, 60, 3.0), "100x36 long")
 
     def test_custom_settings_match_patched_original(self):
         """Edited constants in the original == the same settings via Config."""
@@ -107,7 +110,7 @@ class FrameEquivalence(unittest.TestCase):
                 ref = load_reference()
                 for k, v in consts.items():
                     setattr(ref, k, v)
-                cfg = Config(message=consts["MESSAGE"], spin_speed=consts["SPIN_SPEED"],
+                cfg = Config(style="classic", message=consts["MESSAGE"], spin_speed=consts["SPIN_SPEED"],
                              tilt=consts["TILT"], cam_dist=consts["CAM_DIST"],
                              hearts=consts["NUM_HEARTS"])
                 self.assertFramesEqual(_ref_frames(ref, 90, 30, 12, 1.7),
@@ -123,7 +126,7 @@ class SignatureDifference(unittest.TestCase):
         for cols, rows in SIZES:
             with self.subTest(size=(cols, rows)):
                 a = ref.render(ref_scene(ref), 2.0, cols, rows, []).split("\n")
-                b = render(scene, 2.0, cols, rows, [], Config()).split("\n")
+                b = render(scene, 2.0, cols, rows, [], CLASSIC).split("\n")
                 self.assertEqual(a[:-1], b[:-1])
                 self.assertIn(ORIGINAL_SIGNATURE[:cols], a[-1])
                 self.assertEqual(b[-1], expected_signature_row(cols) + "\033[0m")
@@ -154,11 +157,11 @@ class MainLoopEquivalence(unittest.TestCase):
 
     def test_default_run(self):
         sizes = [(121, 41)] * 30
-        self.assertEqual(run_new_main(30, sizes, ["--no-intro"]), swap_signature(run_original_main(30, sizes)))
+        self.assertEqual(run_new_main(30, sizes, ["--style", "classic", "--no-intro"]), swap_signature(run_original_main(30, sizes)))
 
     def test_run_with_resizes(self):
         sizes = [(81, 31)] * 5 + [(161, 51)] * 5 + [(10, 5)] * 5 + [(81, 31)] * 5
-        a, b = run_new_main(20, sizes, ["--no-intro"]), swap_signature(run_original_main(20, sizes))
+        a, b = run_new_main(20, sizes, ["--style", "classic", "--no-intro"]), swap_signature(run_original_main(20, sizes))
         self.assertEqual(a.count("\033[2J"), 1 + 4 + 1)  # start + 4 resizes + exit
         self.assertEqual(a, b)
 
@@ -168,7 +171,7 @@ class MainLoopEquivalence(unittest.TestCase):
         import os
         sizes = [(81, 31)] * 8
         with pinned_environment(8, sizes) as out, \
-                unittest.mock.patch("sys.argv", ["bouquet3d.py", "--no-intro"]):
+                unittest.mock.patch("sys.argv", ["bouquet3d.py", "--style", "classic", "--no-intro"]):
             runpy.run_path(os.path.join(ROOT, "bouquet3d.py"), run_name="__main__")
         self.assertEqual(out.getvalue(), swap_signature(run_original_main(8, sizes)))
 

@@ -127,7 +127,7 @@ def main():
     parts = []
     all_equal = True
     for cols, rows, t in CASES:
-        a, b = frames_at(t, cols, rows, ref, ref_scene, new_scene, Config())
+        a, b = frames_at(t, cols, rows, ref, ref_scene, new_scene, Config(style="classic"))
         same = swap_signature(a) == b   # every byte except the signature row
         all_equal &= same
         ga, gb = to_grid(a), to_grid(b)
@@ -144,7 +144,7 @@ def main():
     # --fixes: changes are expected and documented; show where they land.
     fix_parts = []
     for cols, rows, t in [(40, 14, 2.59), (80, 30, 0.0), (80, 30, 12.0)]:
-        a, b = frames_at(t, cols, rows, ref, ref_scene, new_scene, Config(fixes=True))
+        a, b = frames_at(t, cols, rows, ref, ref_scene, new_scene, Config(style="classic", fixes=True))
         ga, gb = to_grid(a), to_grid(b)
         cells = diff_cells(ga, gb)
         n_sig = sum(1 for r, _ in cells if r == rows - 1)

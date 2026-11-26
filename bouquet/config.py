@@ -41,7 +41,7 @@ class Config:
     color: str = "auto"          # auto | 256 | none
     fixes: bool = False          # opt-in fixes that change pixels (see README)
     intro: bool = True           # "Florecer" opening (~3 s); not used by --once
-    style: str = DEFAULT_STYLE   # classic | hera (Phase 2 in progress)
+    style: str = DEFAULT_STYLE   # hera (default) | classic (the original look)
     # Reproducibility
     seed: Optional[int] = None   # runtime randomness (hearts); None = unseeded
     scene_seed: int = DEFAULT_SCENE_SEED

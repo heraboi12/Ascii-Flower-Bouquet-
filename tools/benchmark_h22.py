@@ -35,7 +35,7 @@ SIZES = [(80, 30), (120, 40), (160, 50), (200, 60), (240, 70), (300, 90)]
 TIMES = [k * 0.75 for k in range(14)]
 RUNS = 7
 BUDGET = 1000.0 / 24
-CLASSIC, H21, HERA = Config(), Config(style="h21-reference"), Config(style="hera")
+CLASSIC, H21, HERA = Config(style="classic"), Config(style="h21-reference"), Config(style="hera")
 H21_STYLE = styles.HERA._replace(name="h21-reference", depth_fog=False, light_ribbon=False)
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 SH = {ch: i for i, ch in enumerate(P.SHADE)}

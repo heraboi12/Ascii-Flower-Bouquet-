@@ -45,7 +45,7 @@ def frames_of(stream):
 
 
 def capture(n, size, argv=()):
-    stream = run_new_main(n, [size] * (n + 1), list(argv))
+    stream = run_new_main(n, [size] * (n + 1), ["--style", "classic"] + list(argv))  # Hito 1.5 look
     return stream, frames_of(stream)
 
 

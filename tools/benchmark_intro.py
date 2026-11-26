@@ -39,7 +39,7 @@ def main():
     ap.add_argument("--out")
     args = ap.parse_args()
 
-    scene, cfg = build_scene(), Config()
+    scene, cfg = build_scene(), Config(style="classic")  # the intro as built in Hito 1.5
     setup = []
     for _ in range(args.repeat):
         t0 = time.perf_counter()

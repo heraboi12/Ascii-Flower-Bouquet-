@@ -1,11 +1,12 @@
 # Ascii Flower Bouquet
 
-A spinning 3D flower bouquet that runs right in your terminal. Daisies, tulips, a paper wrap with a ribbon, baby's breath, sparkles, and floating hearts. All drawn with text characters.
+A spinning 3D flower bouquet that runs right in your terminal. Daisies, roses, tulips and lavender, a paper wrap with a ribbon, baby's breath, sparkles, and floating hearts. All drawn with text characters. It blooms into place when it starts, then turns slowly while a light breeze moves the flowers.
 
 Saw it on TikTok? This is the code. Original by [Alish Sharma](https://github.com/alishsharma17/Ascii-Flower-Bouquet-) ([@alishsharma](https://www.tiktok.com/@alishsharma)); see [Credits](#credits).
 
 <p align="center">
   <img src="screenshot.png" alt="bouquet3d running in a terminal" width="600">
+  <br><sub>The classic look (<code>--style classic</code>).</sub>
 </p>
 
 ## Run it
@@ -23,6 +24,11 @@ On Windows use `python bouquet3d.py` instead.
 Press `Ctrl+C` to stop it.
 
 It opens with a short intro (about 3 seconds) in which the bouquet blooms into place: a little sparkle, the stems and wrap growing upward, the flowers opening, then the message typing itself in. Use `--no-intro` to start straight away with the full bouquet.
+
+### Two styles
+
+- **`hera`** (default): the full look. Surfaces stay solid on big terminals, the back of the bouquet fades softly into the distance, the ribbon is lighter, the flowers sway in a light breeze and gently breathe, and two roses and three lavender spikes join the daisies and tulips.
+- **`classic`**: the original look, exactly as first published (only the signature line differs). Run `python3 bouquet3d.py --style classic`.
 
 ### macOS (Apple Silicon and Intel)
 
@@ -69,10 +75,10 @@ python3 bouquet3d.py --message "for Ana ♥" --speed 0.4 --hearts 30
 | `--hearts` | How many hearts float in the background | `18` |
 | `--fps` | Frame rate | `24` |
 | `--color` | `auto` (honours [`NO_COLOR`](https://no-color.org)), `256` or `none` | `auto` |
-| `--style` | `classic` (the current look) or `hera` (Phase 2 preview: sharper surfaces on big terminals, soft depth fog, lighter ribbon, a light breeze, roses and lavender) | `classic` |
+| `--style` | `hera` (depth, breeze, roses and lavender) or `classic` (the original look) | `hera` |
 | `--no-intro` | Skip the ~3 s blooming intro | intro on |
 | `--no-credit` | Hide the on-screen signature (`Hera.Boy`) | shown |
-| `--fixes` | Opt-in fixes that change a few pixels (see below) | off |
+| `--fixes` | Opt-in fixes for the classic look that change a few pixels (see below) | off |
 | `--seed` | Seed for the hearts, for a reproducible animation | random |
 | `--scene-seed` | Seed for the bouquet layout | `21` |
 | `--size COLSxROWS` | Force the drawing size instead of using the window size | window |
@@ -92,11 +98,11 @@ Settings are applied in this order: built-in defaults, then `--config` file, the
 }
 ```
 
-The colour lists (`PINK`, `RED`, `PURPLE`, ...) are in `bouquet/palette.py`. They're 256-color terminal codes. A proper theme system is coming in phase 2.
+The colour lists (`PINK`, `RED`, `PURPLE`, ...) are in `bouquet/palette.py`. They're 256-color terminal codes; edit them to change the flowers' colours.
 
 ### `--fixes`
 
-By default the picture is exactly the original's. `--fixes` turns on two corrections that change a few pixels:
+With `--style classic` the picture is exactly the original's. `--fixes` turns on two corrections that change a few pixels (`hera` already uses the first one):
 
 - Rounding uses `floor` instead of truncation, so points just past the left or top edge no longer stick to column or row 0.
 - Hearts start on screen instead of below it, so they show up right away.
@@ -113,15 +119,18 @@ Details are in [docs/phase1/DIFFERENCES.md](docs/phase1/DIFFERENCES.md).
 
 Every part of the bouquet is a set of 3D points. Each frame the points get rotated, projected onto the screen with perspective, and shaded based on a light direction. A depth buffer makes sure the closest thing wins each character spot. The flower heads are drawn as flat shapes that always face you so the petals stay readable while it spins.
 
+In the `hera` style the surfaces are sampled more finely on big terminals and single-cell holes are filled, brightness fades with depth, and a few pure functions of time move the flower heads and their stems (and the lavender) in a light breeze. Everything is deterministic, so frames can be reproduced exactly.
+
 | Module | Role |
 | --- | --- |
-| `bouquet/scene.py` | Builds the geometry: stems, leaves, paper wrap, ribbon, baby's breath, sparkles |
-| `bouquet/flowers/` | Flower-head species (`daisy.py`, `tulip.py`, and `rose.py` for `hera`) behind a small registry |
+| `bouquet/scene.py` | Builds the geometry: stems, leaves, paper wrap, ribbon, lavender, baby's breath, sparkles |
+| `bouquet/flowers/` | Flower-head species (`daisy.py`, `tulip.py`, `rose.py`) behind a small registry |
 | `bouquet/math3d.py` | Vectors, light direction, camera projection |
 | `bouquet/render.py` | Depth buffer, shading, text rows, ANSI output |
 | `bouquet/particles.py` | Floating hearts |
 | `bouquet/intro.py` | The "Florecer" opening: what is visible, and how big, during the first 3 s |
-| `bouquet/style.py` | Visual styles (`classic`, `hera`) and the surface density table |
+| `bouquet/style.py` | Visual styles (`hera`, `classic`) and the surface density table |
+| `bouquet/motion.py` | The breeze and petal breathing of `hera` |
 | `bouquet/config.py`, `cli.py` | Settings, config files, command line |
 | `bouquet/terminal.py`, `app.py` | Terminal setup, main loop, clean exit |
 
@@ -135,7 +144,7 @@ Tests use only the standard library:
 python3 -m unittest discover -s tests -v
 ```
 
-- `tests/test_equivalence.py` checks that the package writes byte-for-byte the same output as the untouched original in [reference/](reference/), with time, terminal size and randomness pinned.
+- `tests/test_equivalence.py` checks that `--style classic` writes byte-for-byte the same output as the untouched original in [reference/](reference/) (apart from the signature line), with time, terminal size and randomness pinned.
 - `python3 tools/benchmark.py` compares render speed with the original.
 - `python3 tools/gallery.py` writes a side-by-side HTML comparison to `docs/phase1/gallery.html`.
 - `tests/test_intro.py` checks the intro, including that from 2.8 s on the output is byte-identical to `--no-intro`.
@@ -144,6 +153,8 @@ python3 -m unittest discover -s tests -v
 - `tests/test_h22.py` covers the depth fog and lighter ribbon of `hera`; `python3 tools/benchmark_h22.py` and `python3 tools/h22_docs.py` write to `docs/phase2/h22/` ([notes](docs/phase2/h22/README.md)).
 - `tests/test_h23.py` covers the breeze and petal breathing of `hera` (`bouquet/motion.py`); `python3 tools/benchmark_h23.py` and `python3 tools/h23_docs.py` write to `docs/phase2/h23/` ([notes](docs/phase2/h23/README.md)).
 - `tests/test_h24.py` covers the roses (`bouquet/flowers/rose.py`) and lavender of `hera`; `python3 tools/benchmark_h24.py` and `python3 tools/h24_docs.py` write to `docs/phase2/h24/` ([notes](docs/phase2/h24/README.md)).
+
+Release notes for 1.0: [docs/v1.0/RELEASE-NOTES.md](docs/v1.0/RELEASE-NOTES.md).
 
 To run the original exactly as published:
 

@@ -5,7 +5,8 @@
 Same method as the approved prototype measurements:
 * 14 instants, 0.75 s apart (more than one full turn), no hearts;
 * holes = empty cells whose 4 neighbours are occupied; "surfaces" counts only
-  stems, leaves, paper and ribbon (flowers and particles have intended gaps);
+  stems, leaves, paper and ribbon (flowers, particles and, since H2.4, the
+  lavender florets have intended gaps);
 * time per frame = median of 7 runs, classic and hera interleaved.
 Then, for the 24 FPS budget (41.7 ms/frame), every frame of a full run
 (Florecer intro + one turn, 13.5 s at 24 FPS, hearts on) is timed one by one,
@@ -28,6 +29,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
+from bouquet import palette as P  # noqa: E402
 from bouquet.app import Scenes  # noqa: E402
 from bouquet.config import Config  # noqa: E402
 from bouquet.intro import Intro  # noqa: E402
@@ -38,7 +40,7 @@ from bouquet.scene import Scene, build_scene  # noqa: E402
 SIZES = [(80, 30), (120, 40), (160, 50), (200, 60), (240, 70), (300, 90)]
 TIMES = [k * 0.75 for k in range(14)]
 RUNS = 7
-CLASSIC, HERA = Config(), Config(style="hera")
+CLASSIC, HERA = Config(style="classic"), Config(style="hera")
 
 
 def holes(frame, rows):
@@ -59,7 +61,8 @@ def measure(cols, rows):
     k, dense = Scenes(HERA).get(cols, rows)
     out = {}
     for name, scn, cfg in (("classic", base, CLASSIC), ("hera", dense, HERA)):
-        surf = Scene(scn.points, [], [], [])
+        surf = Scene([p for p in scn.points if p.palette is not P.LAVENDER and p.palette is not P.LAVENDER_STEM],
+                     [], [], [])
         hs = fs = ha = fa = 0
         for t in TIMES:
             a, b = holes(render(surf, t, cols, rows, [], cfg), rows)
