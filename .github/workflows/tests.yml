@@ -14,13 +14,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, ubuntu-24.04, windows-2025]   # macos-15 = Apple Silicon (arm64)
+        os: [macos-15]   # the project targets macOS only; macos-15 = Apple Silicon (arm64)
         python: ["3.9", "3.13"]
-    env:
-      PYTHONIOENCODING: utf-8   # Windows writes redirected output in cp1252 by default
     steps:
-      - name: Keep LF line endings (hash and snapshot tests compare bytes)
-        run: git config --global core.autocrlf false
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
