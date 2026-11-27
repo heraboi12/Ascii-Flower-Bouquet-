@@ -2,19 +2,27 @@ name: tests
 
 on:
   push:
+    branches: ["**"]        # a tag push no longer duplicates the run
   pull_request:
+  workflow_dispatch:        # lets you rerun it from the Actions tab
 
 jobs:
   test:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-14, ubuntu-latest, windows-latest]   # macos-14 = Apple Silicon (arm64)
+        os: [macos-15, ubuntu-24.04, windows-2025]   # macos-15 = Apple Silicon (arm64)
         python: ["3.9", "3.13"]
-    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONIOENCODING: utf-8   # Windows writes redirected output in cp1252 by default
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Keep LF line endings (hash and snapshot tests compare bytes)
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
       - name: Unit and equivalence tests (stdlib only)
